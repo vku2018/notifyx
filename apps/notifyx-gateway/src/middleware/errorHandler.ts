@@ -11,6 +11,7 @@ export const errorHandler = (err: HttpError, req: Request, res: Response, _next:
   logger.error(`Gateway Error: ${err.message}`, { 
     path: req.path, 
     correlationId: req.headers['x-correlation-id'],
+    requestId: req.headers['x-request-id'],
     stack: process.env.NODE_ENV === 'development' ? err.stack : undefined 
   });
 

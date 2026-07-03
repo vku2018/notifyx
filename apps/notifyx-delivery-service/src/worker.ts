@@ -38,13 +38,14 @@ export class DeliveryWorker {
 
   public start(): void {
     this.broker.subscribe("notification.received", async (payloadStr: string) => {
-      const { appName, payload, ipAddress } = JSON.parse(payloadStr) as {
+      const { appName, payload, ipAddress, requestId } = JSON.parse(payloadStr) as {
         appName: string;
         payload: NotifyRequest;
         ipAddress?: string;
+        requestId?: string;
       };
 
-      logger.info(`Processing delivery for app: ${appName}, channel: ${payload.channel}`);
+      logger.info(`Processing delivery for app: ${appName}, channel: ${payload.channel}`, { requestId });
 
       if (isBlocked(payload.channel)) {
         logger.error(`Channel ${payload.channel} is down, skipping delivery`);
@@ -53,6 +54,7 @@ export class DeliveryWorker {
           channel: payload.channel,
           payload,
           ipAddress,
+          requestId,
           error: `Channel ${payload.channel} is down`,
         });
         return;
@@ -96,6 +98,7 @@ export class DeliveryWorker {
           channel: payload.channel,
           payload,
           ipAddress,
+          requestId,
           response: result.response,
         });
       } else {
@@ -106,6 +109,7 @@ export class DeliveryWorker {
           channel: payload.channel,
           payload,
           ipAddress,
+          requestId,
           error: result.error,
         });
       }

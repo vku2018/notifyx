@@ -1,7 +1,9 @@
 import {
   broker,
   createLogger,
+  getRequestId,
   loadAppsConfigFromEnv,
+  requestIdMiddleware,
   runWithCorrelation,
 } from "@notifyx/shared";
 import express from "express";
@@ -15,12 +17,14 @@ export const startNotificationService = (port: number): Promise<void> => {
   const app = express();
   app.use(helmet());
   app.use(cors());
+  app.use(requestIdMiddleware);
   app.use(express.json());
 
   const appsConfig = loadAppsConfigFromEnv();
 
   app.post("/api/notify", (req, res) => {
-    const correlationId = (req.get("X-Correlation-ID") || "unknown") as string;
+    const requestId = getRequestId() ?? req.get("X-Request-Id") ?? "unknown";
+    const correlationId = (req.get("X-Correlation-ID") || requestId) as string;
 
     runWithCorrelation(correlationId, async () => {
       try {
@@ -46,6 +50,7 @@ export const startNotificationService = (port: number): Promise<void> => {
             payload,
             reason: spamCheck.reason,
             ipAddress: req.ip,
+            requestId,
           });
 
           res.status(403).json({
@@ -61,9 +66,10 @@ export const startNotificationService = (port: number): Promise<void> => {
           appName,
           payload,
           ipAddress: req.ip,
+          requestId,
         });
 
-        logger.info(`Notification queued for app: ${appName}`, { eventId });
+        logger.info(`Notification queued for app: ${appName}`, { eventId, requestId });
 
         res.json({
           success: true,

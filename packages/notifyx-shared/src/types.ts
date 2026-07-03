@@ -114,6 +114,7 @@ export interface QueueMessage {
   error: string | null;
   runAt: string;
   correlationId: string;
+  requestId?: string;
   createdAt: string;
 }
 

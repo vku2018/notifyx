@@ -2,9 +2,8 @@ import express from "express";
 import helmet from "helmet";
 import cors from "cors";
 import { z } from "zod";
-import { createLogger, connectDB, AppConfigModel, Analytics, runWithCorrelation } from "@notifyx/shared";
+import { createLogger, connectDB, AppConfigModel, Analytics, requestIdMiddleware } from "@notifyx/shared";
 import * as dotenv from 'dotenv';
-import { randomUUID } from "crypto";
 
 dotenv.config();
 
@@ -15,6 +14,7 @@ const port = process.env.ADMIN_PORT ?? '3006';
 
 app.use(helmet());
 app.use(cors());
+app.use(requestIdMiddleware);
 app.use(express.json());
 
 const createAppSchema = z.object({
@@ -30,13 +30,6 @@ const createAppSchema = z.object({
   emailUser: z.string().optional(),
   emailPass: z.string().optional(),
   emailFrom: z.string().email().optional(),
-});
-
-app.use((req, res, next) => {
-  const correlationId = (req.get("X-Correlation-ID") || randomUUID()) as string;
-  runWithCorrelation(correlationId, () => {
-    next();
-  });
 });
 
 const adminAuth = (req: express.Request, res: express.Response, next: express.NextFunction): void => {

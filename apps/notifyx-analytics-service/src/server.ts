@@ -1,7 +1,6 @@
 import express from "express";
-import { broker, createLogger, connectDB, Analytics, Metric, runWithCorrelation } from "@notifyx/shared";
+import { broker, createLogger, connectDB, Analytics, Metric, requestIdMiddleware } from "@notifyx/shared";
 import * as dotenv from 'dotenv';
-import { randomUUID } from 'crypto';
 import jwt from 'jsonwebtoken';
 
 dotenv.config();
@@ -37,13 +36,7 @@ const requireAdmin = (req: express.Request, res: express.Response, next: express
 const port = process.env.ANALYTICS_PORT ?? '3004';
 
 app.use(express.json());
-
-app.use((req, res, next) => {
-  const correlationId = (req.get("X-Correlation-ID") || randomUUID()) as string;
-  runWithCorrelation(correlationId, () => {
-    next();
-  });
-});
+app.use(requestIdMiddleware);
 
 const startServer = async () => {
   if (!process.env.MONGODB_URI) {

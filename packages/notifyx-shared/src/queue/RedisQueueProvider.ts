@@ -1,6 +1,6 @@
 import { QueueProvider } from './types.js';
 import { Queue, Worker, Job } from 'bullmq';
-import { getCorrelationId, runWithCorrelation, createLogger } from '../telemetry.js';
+import { getCorrelationId, getRequestId, runWithTelemetryContext, createLogger } from '../telemetry.js';
 import type { ConnectionOptions } from 'bullmq';
 
 const logger = createLogger('RedisQueueProvider');
@@ -30,16 +30,17 @@ export class RedisQueueProvider implements QueueProvider {
 
   public async publish(topic: string, payload: unknown, maxAttempts = 5): Promise<string> {
     const correlationId = getCorrelationId() ?? 'system';
+    const requestId = getRequestId();
     const queue = this.getQueue(topic);
 
-    const job = await queue.add(topic, { payload, correlationId }, {
+    const job = await queue.add(topic, { payload, correlationId, requestId }, {
       attempts: maxAttempts,
       backoff: { type: 'exponential', delay: 2000 },
       removeOnComplete: true,
       removeOnFail: false,
     });
 
-    logger.debug(`Published event to topic: ${topic} via Redis`, { id: job.id });
+    logger.debug(`Published event to topic: ${topic} via Redis`, { id: job.id, requestId });
     return job.id ?? '';
   }
 
@@ -50,8 +51,8 @@ export class RedisQueueProvider implements QueueProvider {
     }
 
     const worker = new Worker(topic, async (job: Job) => {
-      const { payload, correlationId } = job.data;
-      await runWithCorrelation(correlationId, async () => {
+      const { payload, correlationId, requestId } = job.data;
+      await runWithTelemetryContext({ correlationId, requestId }, async () => {
         const payloadStr = typeof payload === 'string' ? payload : JSON.stringify(payload);
         await handler(payloadStr);
       });

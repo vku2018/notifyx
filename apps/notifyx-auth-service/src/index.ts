@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
-import { createLogger } from '@notifyx/shared';
+import { createLogger, requestIdMiddleware } from '@notifyx/shared';
 import authRoutes from './routes/auth.js';
 import apiKeysRoutes from './routes/apiKeys.js';
 
@@ -17,6 +17,7 @@ const mongoUri = process.env.MONGODB_URI ?? "mongodb://localhost:27017/notifyx";
 
 app.use(helmet());
 app.use(cors());
+app.use(requestIdMiddleware);
 app.use(express.json());
 app.use(morgan('dev'));
 

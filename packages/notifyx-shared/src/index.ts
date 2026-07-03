@@ -1,6 +1,7 @@
 export * from './errors/index.js';
 export * from './types.js';
 export * from './telemetry.js';
+export * from './middleware/request-id.js';
 export * from './queue/index.js';
 export * from './cache/index.js';
 export * from './config/loader.js';

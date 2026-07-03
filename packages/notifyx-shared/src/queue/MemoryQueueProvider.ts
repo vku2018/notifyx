@@ -2,7 +2,8 @@ import { randomUUID } from "crypto";
 import {
   createLogger,
   getCorrelationId,
-  runWithCorrelation,
+  getRequestId,
+  runWithTelemetryContext,
 } from "../telemetry.js";
 import { QueueProvider } from "./types.js";
 
@@ -17,6 +18,7 @@ export class MemoryQueueProvider implements QueueProvider {
     topic: string;
     payload: unknown;
     correlationId: string;
+    requestId?: string;
     attempts: number;
     maxAttempts: number;
   }> = [];
@@ -30,6 +32,7 @@ export class MemoryQueueProvider implements QueueProvider {
     maxAttempts = 5,
   ): Promise<string> {
     const correlationId = getCorrelationId() ?? "system";
+    const requestId = getRequestId();
     const id = randomUUID();
 
     this.pendingJobs.push({
@@ -37,11 +40,12 @@ export class MemoryQueueProvider implements QueueProvider {
       topic,
       payload,
       correlationId,
+      requestId,
       attempts: 0,
       maxAttempts,
     });
 
-    logger.debug(`Published event to topic: ${topic} via MemoryQueue`, { id });
+    logger.debug(`Published event to topic: ${topic} via MemoryQueue`, { id, requestId });
     return id;
   }
 
@@ -90,7 +94,7 @@ export class MemoryQueueProvider implements QueueProvider {
 
       for (const handler of topicHandlers) {
         try {
-          await runWithCorrelation(job.correlationId, async () => {
+          await runWithTelemetryContext({ correlationId: job.correlationId, requestId: job.requestId }, async () => {
             const payloadStr =
               typeof job.payload === "string"
                 ? job.payload

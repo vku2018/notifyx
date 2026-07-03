@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import crypto from "crypto";
+import { withRequestIdHeader } from "@notifyx/shared";
 import type {
   ChannelResult,
   DiscordChannelConfig,
@@ -52,7 +53,7 @@ export const sendDiscord = async (
   try {
     const response = await fetch(webhookUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: withRequestIdHeader({ "Content-Type": "application/json" }),
       body: JSON.stringify({ embeds: [embed] }),
       signal: AbortSignal.timeout(10000),
     });
@@ -96,7 +97,7 @@ export const sendSlack = async (
   try {
     const response = await fetch(webhookUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: withRequestIdHeader({ "Content-Type": "application/json" }),
       body: JSON.stringify({ attachments: [{ color: defaultFormat?.color ?? DEFAULT_SLACK_COLOR, blocks }] }),
       signal: AbortSignal.timeout(10000),
     });
@@ -122,7 +123,7 @@ export const sendTelegram = async (
   try {
     const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: withRequestIdHeader({ "Content-Type": "application/json" }),
       body: JSON.stringify({
         chat_id: chatId,
         text,
@@ -145,7 +146,7 @@ export const sendWebhook = async (
 ): Promise<ChannelResult> => {
   const { url, secret } = channelConfig;
   const body = JSON.stringify({ appName, payload, timestamp: new Date().toISOString() });
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const headers: Record<string, string> = withRequestIdHeader({ "Content-Type": "application/json" });
 
   if (secret) {
     const signature = crypto.createHmac("sha256", secret).update(body).digest("hex");

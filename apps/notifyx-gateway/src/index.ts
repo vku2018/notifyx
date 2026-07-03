@@ -4,8 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
 import { createProxyMiddleware } from 'http-proxy-middleware';
-import { createLogger } from '@notifyx/shared';
-import { correlationIdMiddleware } from './middleware/correlation.js';
+import { createLogger, requestIdMiddleware } from '@notifyx/shared';
 import { globalRateLimiter, apiRateLimiter, apiKeyRateLimiter } from './middleware/rateLimiter.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -17,7 +16,7 @@ const port = parseInt(process.env.GATEWAY_PORT ?? '3000', 10);
 
 app.use(helmet());
 app.use(cors());
-app.use(correlationIdMiddleware);
+app.use(requestIdMiddleware);
 app.use(morgan('dev'));
 app.use(globalRateLimiter);
 
